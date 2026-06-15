@@ -1,0 +1,25 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# Streamlit / runtime data
+.streamlit/
+data/
+*.csv
+
+# OS / editor
+.DS_Store
+.claude/
+
+# Leftovers from the capstone copy (gas-sensor project, not part of this build)
+dashboard_old.py
+train_ai.py
+src/
+Capstone_Finall/
+_ul
+
+# Arduino build artifacts
+build/
+*.bin

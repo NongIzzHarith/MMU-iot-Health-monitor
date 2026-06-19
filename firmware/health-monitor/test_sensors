@@ -1,0 +1,8 @@
+# Sensor Test Log
+
+| Sensor | Test | Result |
+|--------|------|--------|
+| DS18B20 | Temperature reading | ✅ Passed |
+| MAX30102 | Heart rate detection | ✅ Passed |
+| Buzzer | Sound test | ✅ Passed |
+| RGB LED | Color test | ✅ Passed |

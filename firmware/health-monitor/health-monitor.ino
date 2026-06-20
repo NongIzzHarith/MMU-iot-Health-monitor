@@ -276,45 +276,85 @@ void handleCmd() {
 
 /* ====================================================================== */
 void setup() {
+  // ====== INITIALIZE SERIAL AND ACTUATORS ======
+  // Added by Parvin - Detailed setup comments
   Serial.begin(115200);
+
+  // Configure actuator pins as outputs and ensure they start OFF
+  // This prevents accidental beeping/vibration during power-up
   pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_VIBRATION, OUTPUT);
   digitalWrite(PIN_BUZZER, LOW); digitalWrite(PIN_VIBRATION, LOW);
+  
+  // Boot beep - confirms device is starting up successfully
+  // Frequency 2500Hz is audible but not too harsh
   tone(PIN_BUZZER, 2500); delay(150); noTone(PIN_BUZZER);  // boot beep
 
+  // RGB LED pins - set to NORMAL (green) at startup
+  // Green indicates system is ready and all vitals are normal
   pinMode(PIN_LED_R, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_B, OUTPUT);
   setLed(NORMAL);
 
-  // I2C bus (shared by OLED + MAX30102) then OLED
+  // ====== INITIALIZE I2C BUS AND DISPLAY ======
+  // I2C bus is shared by OLED display and MAX30102 sensor
+  // Both devices use GPIO21 (SDA) and GPIO22 (SCL)
   Wire.begin(PIN_SDA, PIN_SCL);
+
+  // Initialize OLED display at address 0x3C
+  // If display fails, check wiring and I2C address
   if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
     Serial.println("SSD1306 not found - check wiring/address");
   }
+
+  // Show initial message while WiFi connects
   oledMessage("Health Monitor", "Connecting WiFi...");
 
+  // ====== INITIALIZE DS18B20 TEMPERATURE SENSOR ======
+  // Use internal pull-up resistor (no external 4.7k needed)
+  // This simplifies wiring and reduces component count
   pinMode(PIN_DS18B20, INPUT_PULLUP);   // ESP32 internal pull-up (no external resistor needed)
   ds18b20.begin();
 
+  // ====== INITIALIZE MAX30102 HEART RATE SENSOR ======
+  // Check if sensor is present on I2C bus
   if (!particleSensor.begin(Wire, I2C_SPEED_FAST)) {
     Serial.println("MAX30102 not found - check wiring");
   } else {
+
+    // Configure sensor with default settings
     particleSensor.setup();
+    // Set LED pulse amplitude for optimal reading
+    // 0x3F = maximum brightness for better signal
     particleSensor.setPulseAmplitudeRed(0x3F);
     particleSensor.setPulseAmplitudeIR(0x3F);
   }
 
+  // ====== CONNECT TO WIFI ======
+  // IMPORTANT: ESP32 can only connect to 2.4GHz networks (not 5GHz)
+  // Wi-Fi credentials must be set at the top of this file
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid, pass);
   Serial.print("Connecting to Wi-Fi");
+  
+  // Wait until connected (this loop blocks until connection is established)
   while (WiFi.status() != WL_CONNECTED) { delay(400); Serial.print("."); }
   Serial.println();
 
+  // ====== DISPLAY DEVICE IP ADDRESS ======
+  // This IP is needed for the Streamlit dashboard to connect
+  // User must type this IP into the dashboard sidebar
   deviceIp = WiFi.localIP().toString();
   Serial.print("Device IP: http://");
   Serial.println(deviceIp);   // <-- put this IP into the dashboard sidebar
 
+  // Show IP on OLED for 4 seconds so user can read it
+  // Dashboard must be on the same WiFi network
   oledShowIp();        // show the IP first...
   delay(4000);         // ...long enough to read and type it
 
+  // ====== START HTTP SERVER ======
+  // Two main endpoints:
+  //   GET /data  - Returns JSON with all vitals and actuator states
+  //   GET /cmd   - Accepts control commands (test alert, silent mode, etc.)
   server.on("/data", handleData);
   server.on("/cmd", handleCmd);
   server.onNotFound([]() { server.send(404, "text/plain", "Not found"); });

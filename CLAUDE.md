@@ -213,3 +213,5 @@ runs without hardware. Keep its logic in sync with the firmware thresholds.
 - https://www.tiktok.com/@zon.projek/video/7238514020695788801
 - Stack: Arduino + Blynk + accelerometer + MAX30102 (HR + SpO2)
 - Why we deviate: TikTok has zero actuators (fails rubric) and no ECG (we differentiate)
+
+@AGENTS.md
